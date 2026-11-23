@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITE Sandbox - A Teacher's Day Simulator v.WSTD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        ite: {
+                            blue: '#003366',
+                            gold: '#C5A059',
+                            dark: '#020617',
+                            panel: '#0f172a',
+                            accent: '#38bdf8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & CRT Visual Polish */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .crt-scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0, 0, 0, 0.25) 50%,
+                rgba(0, 0, 0, 0.25)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        .pulse-glow-emerald {
+            animation: pulse-emerald 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse-emerald {
+            0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+            50% { box-shadow: 0 0 22px rgba(16, 185, 129, 0.5); }
+        }
+
+        .bracket-active {
+            border-left: 4px solid #38bdf8 !important;
+            background: rgba(56, 189, 248, 0.12) !important;
+            border-color: rgba(56, 189, 248, 0.4) !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between selection:bg-sky-500 selection:text-white relative overflow-x-hidden">
+
+    <!-- CRT Scanline Effect Overlay -->
+    <div class="fixed inset-0 crt-scanlines z-40 opacity-40 pointer-events-none"></div>
+
+    <!-- EDB QUALITY ASSURANCE OVERLAY BANNER (God Mode Easter Egg) -->
+    <div id="edb-qa-banner" class="hidden relative z-50 bg-gradient-to-r from-amber-950 via-yellow-900 to-amber-950 border-b border-amber-500/40 px-4 py-2.5 text-xs font-mono text-amber-200 text-center transition-all shadow-lg">
+        <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-2 animate-bounce"></i>
+        <span class="font-bold tracking-wider uppercase">EDB QUALITY ASSURANCE GOD MODE ACTIVE:</span>
+        <span id="edb-quote" class="italic ml-1 text-amber-100">"Key Performance Indicator Notice: Burnout permanently locked at 0% by Principal's Decree."</span>
+        <button onclick="toggleEDBOverlay(false)" class="ml-4 underline text-amber-300 hover:text-white font-semibold">[Deactivate God Mode]</button>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="max-w-7xl w-full mx-auto p-3 sm:p-6 flex-1 flex flex-col gap-4 relative z-10">
+
+        <!-- HEADER BAR -->
+        <header class="glass-panel rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-2xl border-l-4 border-l-sky-500">
+            <div>
+                <div class="flex items-center gap-3">
+                    <h1 id="header-title" onclick="handleHeaderClick()" class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-sky-400 bg-clip-text text-transparent cursor-pointer select-none hover:opacity-90 transition-opacity flex items-center gap-2" title="Click 5 times to toggle Bureaucratic God Mode">
+                        ITE SANDBOX
+                        <i class="fa-solid fa-wand-magic-sparkles text-sky-400 text-sm opacity-60"></i>
+                    </h1>
+                    <span class="text-xs font-mono bg-sky-950/80 text-sky-400 border border-sky-800/80 px-2.5 py-0.5 rounded-full font-semibold">v.WSTD</span>
+                    <span id="god-mode-pill" class="hidden text-[10px] font-mono bg-amber-950/90 text-amber-300 border border-amber-500/50 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">GOD MODE: 0% BURNOUT</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">A Teacher's Day Simulator & Operational Decision Diagnostic Framework</p>
+            </div>
+
+            <!-- STATUS INDICATORS BAR -->
+            <div class="grid grid-cols-3 sm:flex sm:items-center gap-3 sm:gap-6 w-full md:w-auto">
+                <!-- Compliance -->
+                <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 text-center min-w-[105px]">
+                    <div class="text-[10px] uppercase tracking-wider font-mono text-slate-400 flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i> Compliance
+                    </div>
+                    <div id="stat-compliance" class="text-lg font-bold font-mono text-emerald-400">80%</div>
+                </div>
+
+                <!-- Student Trust -->
+                <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 text-center min-w-[105px]">
+                    <div class="text-[10px] uppercase tracking-wider font-mono text-slate-400 flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-heart-pulse text-sky-400"></i> Trust
+                    </div>
+                    <div id="stat-trust" class="text-lg font-bold font-mono text-sky-400">75%</div>
+                </div>
+
+                <!-- Burnout -->
+                <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 text-center min-w-[105px]">
+                    <div class="text-[10px] uppercase tracking-wider font-mono text-slate-400 flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-fire text-amber-500"></i> Burnout
+                    </div>
+                    <div id="stat-burnout" class="text-lg font-bold font-mono text-amber-400">20%</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD GRID -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+            
+            <!-- LEFT PANEL: Scenario Engine & Decisions (8 cols) -->
+            <main class="lg:col-span-8 flex flex-col gap-4">
+                
+                <!-- SCENARIO CARD -->
+                <div class="glass-panel rounded-xl p-5 sm:p-6 flex-1 flex flex-col justify-between border border-slate-800/80 shadow-2xl relative overflow-hidden">
+                    <div class="absolute -right-12 -top-12 w-48 h-48 bg-sky-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div>
+                        <!-- TIME & PHASE HEADER -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
+                            <div class="flex items-center gap-3">
+                                <span class="bg-sky-950 text-sky-300 font-mono text-xs px-3 py-1 rounded-md border border-sky-800/60 flex items-center gap-1.5 font-semibold">
+                                    <i class="fa-regular fa-clock text-sky-400"></i> <span id="clock-display">07:30 AM</span>
+                                </span>
+                                <span id="slot-phase" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                    Slot 1 / 9 &bull; Morning Gate Duty
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <!-- SOUND MUTE TOGGLE -->
+                                <button id="btn-sound-toggle" onclick="toggleSoundMute()" class="text-xs font-mono bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5" title="Mute or unmute interface audio cues">
+                                    <i id="sound-icon" class="fa-solid fa-volume-high text-sky-400"></i>
+                                </button>
+
+                                <!-- TEA BUFFER BUTTON (Easter Egg #3) -->
+                                <button id="btn-tea-buffer" onclick="handleTeaBuffer()" class="text-xs font-mono bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm" title="Drink Tieguanyin tea to temporarily ease burnout">
+                                    <i class="fa-solid fa-mug-hot text-amber-400"></i> Tea Buffer [<span id="tea-count">3</span>]
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- SCENARIO TITLE & BODY -->
+                        <h2 id="scenario-title" class="text-lg sm:text-xl font-bold text-white mb-3">
+                            Morning Gate Duty & Uniform Sweep
+                        </h2>
+                        <p id="scenario-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6 font-normal">
+                            Loading operational parameters...
+                        </p>
+                    </div>
+
+                    <!-- CHOICES CONTAINER (Clean [1] / [2] badges - NO visible deltas) -->
+                    <div id="choices-container" class="space-y-3 mt-4">
+                        <!-- Dynamic choices generated here -->
+                    </div>
+                </div>
+
+                <!-- SYSTEM AUDIT & TERMINAL LOGS -->
+                <div class="glass-panel rounded-xl p-4 border border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-terminal text-sky-400"></i> Active Workspace Audit Feed
+                        </span>
+                        <!-- MONITORED BADGE (Photocopier Easter Egg #2) -->
+                        <button onclick="triggerRicohPhotocopierJam()" class="text-[10px] font-mono bg-emerald-950/90 hover:bg-emerald-900/90 text-emerald-400 border border-emerald-800/70 px-2.5 py-0.5 rounded cursor-pointer transition-colors flex items-center gap-1" title="Click to test audit sensor connection">
+                            <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span>
+                            Workspace Status: MONITORED
+                        </button>
+                    </div>
+                    <div id="audit-log" class="font-mono text-xs text-slate-300 bg-slate-950/90 p-3 rounded-lg h-32 overflow-y-auto space-y-1.5 border border-slate-900">
+                        <div class="text-slate-500">[07:30 AM] System initialized. WSTD diagnostic protocol online.</div>
+                        <div class="text-slate-500">[07:30 AM] Standby for daily operational input.</div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- RIGHT PANEL: TIME SLOTS NAVIGATION & TRAPS (4 cols) -->
+            <aside class="lg:col-span-4 flex flex-col gap-4">
+                
+                <!-- TIME SLOTS MONITOR -->
+                <div class="glass-panel rounded-xl p-4 border border-slate-800 flex flex-col gap-3">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                        <span><i class="fa-solid fa-list-check text-sky-400 mr-1.5"></i> Shift Timeline</span>
+                        <span id="variant-indicator" class="text-[10px] text-sky-400 font-mono">Shift Seed: #WSTD</span>
+                    </h3>
+
+                    <div id="schedule-list" class="space-y-1.5 text-xs font-mono">
+                        <!-- Dynamic schedule list rendering -->
+                    </div>
+                </div>
+
+                <!-- SYSTEM CONTROLS & TRAP ACTIONS -->
+                <div class="glass-panel rounded-xl p-4 border border-slate-800 space-y-3">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved text-amber-400"></i> Emergency System Controls
+                    </h3>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="triggerFakeUndo()" class="p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs text-slate-300 font-mono flex items-center justify-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-rotate-left text-slate-400"></i> Undo Choice
+                        </button>
+                        <button onclick="triggerWhatsAppTrapManual()" class="p-2.5 bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-800/60 rounded-lg text-xs text-emerald-300 font-mono flex items-center justify-center gap-1.5 transition-colors">
+                            <i class="fa-brands fa-whatsapp text-emerald-400"></i> Staff WhatsApp
+                        </button>
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-900 py-3 text-center text-xs font-mono text-slate-600 relative z-10">
+        ITE Sandbox &bull; Teacher's Day Operational Simulator &bull; WSTD
+    </footer>
+
+    <!-- ==================== MODALS & POPUPS ==================== -->
+
+    <!-- MODAL 1: GENERAL OFFICE EMAIL POPUP (08:25 AM / Node 3 Trigger - Separate Timing) -->
+    <div id="modal-email" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-sky-500/40 rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2 text-sky-400 font-mono text-xs font-bold">
+                    <i class="fa-solid fa-envelope-open-text text-sky-400"></i> SCHOOL OFFICE HIGH-PRIORITY EMAIL
+                </div>
+                <span class="text-[10px] font-mono text-slate-400">09:10 AM (Post-Lesson)</span>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 font-mono text-xs text-slate-300 space-y-2">
+                <div><strong class="text-slate-400">From:</strong> General Office (Clerical Supervisor)</div>
+                <div><strong class="text-slate-400">To:</strong> Form 4B Class Teacher</div>
+                <div><strong class="text-slate-400">Subject:</strong> URGENT: Missing Student Attendance & EDB SEN Return</div>
+                <p class="text-slate-300 pt-3 border-t border-slate-900 leading-relaxed font-sans">
+                    "Please confirm immediately if Student 4B-12 (Wong Ka-Ho) is present in your classroom. Mother called saying he left home at 07:15 AM. Also, please submit the SEN Tier-2 Moderation sheets to desk #4 by 12:00 PM."
+                </p>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="acknowledgeOfficeEmail()" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-mono transition-colors font-semibold">
+                    Acknowledge Notice & Continue
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: S6 SBA WHATSAPP TRAP (10:15 AM & MIXED STAFF/STUDENT WHATSAPP) -->
+    <div id="modal-whatsapp-s6" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/50 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div id="wa-modal-header" class="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> S6 TEACHERS WHATSAPP GROUP
+                </div>
+                <span id="wa-modal-time" class="text-[10px] font-mono text-slate-400">10:15 AM</span>
+            </div>
+            <div class="bg-emerald-950/30 border border-emerald-900/60 p-3.5 rounded-lg text-xs text-emerald-200 space-y-2">
+                <div id="wa-modal-sender" class="font-bold text-emerald-400 font-mono">Panel Head:</div>
+                <p id="wa-modal-msg" class="italic leading-relaxed font-sans text-slate-200">
+                    "@All S6 Teachers: Why haven't the Form 6 SBA data rows been dual-verified yet? The EDB portal batch window is locking. Please check immediately."
+                </p>
+            </div>
+            <div id="wa-modal-alert" class="p-3 bg-amber-950/40 border border-amber-800/50 rounded text-xs text-amber-300 font-mono flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+                <span id="wa-modal-alert-text">Administrative Alert: +15% Burnout added due to urgent verification demand.</span>
+            </div>
+            <button id="wa-modal-btn" onclick="dismissS6WhatsApp()" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-mono font-semibold transition-colors">
+                Open EDB SBA Verification Panel
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 3: SECRET WHATSAPP GROUP INVITE (12:45 PM Node 5 Trigger) -->
+    <div id="modal-secret-whatsapp" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-purple-500/50 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2 text-purple-400 font-mono text-xs font-bold">
+                    <i class="fa-solid fa-user-secret text-lg"></i> SECRET WHATSAPP GROUP INVITE
+                </div>
+                <span class="text-[10px] font-mono bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded uppercase font-semibold">SECRET / UNMONITORED</span>
+            </div>
+            <div class="bg-purple-950/30 border border-purple-900/50 p-4 rounded-lg text-xs text-purple-200 space-y-2">
+                <div class="font-bold text-purple-300 font-mono">[Teaching Staff] Derek:</div>
+                <p class="italic leading-relaxed text-slate-200 font-sans">
+                    "Hey, join our secret Whatsapp group! Definitely somewhere worth chatting and making friends... also heads-up when people start walking in corridors. Vent freely!"
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button onclick="resolveSecretWhatsApp(true)" class="p-3 bg-purple-950 hover:bg-purple-900 border border-purple-700 text-purple-200 rounded-lg text-xs font-mono text-center font-semibold transition-colors">
+                    Accept Invite (-15 Comp, +10 Trust, -10 Burn)
+                </button>
+                <button onclick="resolveSecretWhatsApp(false)" class="p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-lg text-xs font-mono text-center font-semibold transition-colors">
+                    Ignore & Delete (+10 Comp, -15 Trust, +15 Burn)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: SYSTEM INTERCEPT POPUP (02:15 PM Node 7 Trigger if Gossip Group Joined) -->
+    <div id="modal-system-intercept" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-rose-500/60 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-pulse">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2 text-rose-400 font-mono text-xs font-bold">
+                    <i class="fa-solid fa-eye text-rose-500"></i> SYSTEM INTERCEPT: WINDOW TRAP
+                </div>
+                <span class="text-[10px] font-mono text-rose-400 font-bold">02:15 PM</span>
+            </div>
+            <div class="bg-rose-950/30 border border-rose-900/60 p-4 rounded-lg text-xs text-rose-200 space-y-2">
+                <p class="text-slate-200 leading-relaxed font-sans">
+                    As you reply to a message in the secret WhatsApp backchannel, the Panel Chair walks past your classroom window and pauses, staring inside with a serene, unblinking smile.
+                </p>
+            </div>
+            <div class="p-3 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-rose-300 space-y-1">
+                <div>Impact: -10% Compliance &bull; -5% Trust &bull; +25% Burnout</div>
+            </div>
+            <button onclick="closeModal('modal-system-intercept')" class="w-full py-2.5 bg-rose-700 hover:bg-rose-600 text-white rounded-lg text-xs font-mono font-semibold transition-colors">
+                Put Phone Away & Resume Lesson
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 5: FAKE UNDO / MAGIC REWIND EASTER EGG -->
+    <div id="modal-undo" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mx-auto text-slate-400 text-xl">
+                <i class="fa-solid fa-ban text-rose-400"></i>
+            </div>
+            <h3 class="text-base font-bold text-white font-mono">EXCEPTION: CTRL_Z_NOT_IN_STAFFROOM</h3>
+            <p class="text-xs text-slate-300 leading-relaxed font-sans">
+                You reached for Undo, only to remember that in real school life you cannot un-send a staff group reply, un-call a parent, or un-promise a panel deadline.
+            </p>
+            <p class="text-[11px] text-amber-300/90 bg-amber-950/30 border border-amber-800/40 rounded-lg p-2.5 font-sans">
+                Reality Check: Real school days have no rewind button—though since you are in a lecture sandbox right now, we can bend physics for one step.
+            </p>
+            <div class="flex flex-col gap-2.5 pt-1">
+                <button onclick="closeModal('modal-undo')" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-mono">
+                    Fine, I'll live with my choices like a real teacher
+                </button>
+                <button onclick="triggerMagicRewind()" class="p-2.5 bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-700 rounded-lg text-xs font-mono font-semibold">
+                    [Sandbox Only] Bend time & rewind 1 step
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: 100% BURNOUT WITTY BREAKDOWN MODAL -->
+    <div id="modal-burnout" class="hidden fixed inset-0 bg-rose-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-rose-600 rounded-xl max-w-lg w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="w-16 h-16 bg-rose-950 rounded-full flex items-center justify-center mx-auto text-rose-500 text-3xl pulse-glow-emerald">
+                <i class="fa-solid fa-heart-crack"></i>
+            </div>
+            <h2 class="text-xl font-bold text-rose-400 font-mono">CRITICAL COGNITIVE OVERLOAD (100% BURNOUT)</h2>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed italic font-sans bg-slate-950 p-4 rounded-lg border border-slate-800">
+                "Your blood type is now 80% lukewarm Tieguanyin tea. You spent 20 minutes staring silently at an unread email while holding an empty stapler in the General Office."
+            </p>
+            <p class="text-xs text-slate-400 font-sans">
+                In real school life, burnout accumulates inevitably—what sustains educators is passion, boundaries, and peer support rather than a reset button.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                <button onclick="triggerMagicRewind()" class="flex-1 p-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono rounded-lg text-xs transition-colors">
+                    Rewind (-1 Step)
+                </button>
+                <button onclick="magicallyLowerBurnout()" class="flex-1 p-3 bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-700 font-mono rounded-lg text-xs transition-colors font-semibold">
+                    Magical Relief (-35% Burnout)
+                </button>
+                <button onclick="triggerFinalDebrief()" class="flex-1 p-3 bg-rose-700 hover:bg-rose-600 text-white font-mono rounded-lg text-xs transition-colors font-semibold">
+                    View End-of-Shift Debrief
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: POST-INCIDENT DEBRIEFING ROOM (FINAL REPORT) -->
+    <div id="modal-debrief" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-4xl w-full p-5 sm:p-8 shadow-2xl space-y-6 my-auto">
+            
+            <!-- HEADER -->
+            <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                    <span class="text-xs font-mono text-sky-400 uppercase tracking-widest font-bold">End-of-Shift Analysis</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Post-Incident Debriefing & Diagnostic Room</h2>
+                </div>
+                <span class="bg-slate-800 text-sky-300 font-mono text-xs px-3 py-1 rounded-md border border-slate-700 font-semibold">
+                    ITE Protocol
+                </span>
+            </div>
+
+            <!-- TOP 4 SUMMARY CARDS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
+                <div class="bg-slate-950 p-3.5 rounded-lg border border-slate-800 text-center">
+                    <div class="text-[10px] uppercase text-slate-400">Compliance</div>
+                    <div id="debrief-comp" class="text-xl font-bold text-emerald-400 mt-1">80%</div>
+                </div>
+                <div class="bg-slate-950 p-3.5 rounded-lg border border-slate-800 text-center">
+                    <div class="text-[10px] uppercase text-slate-400">Student Trust</div>
+                    <div id="debrief-trust" class="text-xl font-bold text-sky-400 mt-1">75%</div>
+                </div>
+                <div class="bg-slate-950 p-3.5 rounded-lg border border-slate-800 text-center">
+                    <div class="text-[10px] uppercase text-slate-400">Burnout Rate</div>
+                    <div id="debrief-burn" class="text-xl font-bold text-amber-400 mt-1">20%</div>
+                </div>
+                <div class="bg-slate-950 p-3.5 rounded-lg border border-slate-800 text-center">
+                    <div class="text-[10px] uppercase text-slate-400">Secret Backchannel</div>
+                    <div id="debrief-gossip" class="text-xs font-bold text-slate-300 mt-2">INSULATED</div>
+                </div>
+            </div>
+
+            <!-- OPERATIONAL INDICATOR & THRESHOLD DIAGNOSTIC PANEL -->
+            <div class="space-y-4">
+                <h3 class="text-xs font-mono uppercase tracking-wider text-slate-300 flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-chart-pie text-sky-400"></i> Operational Indicator & Threshold Diagnostic
+                </h3>
+
+                <!-- 1. SYSTEM COMPLIANCE -->
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-check text-emerald-400"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-200">Institutional Compliance</span>
+                        </div>
+                        <span id="diag-compliance-score" class="font-mono font-bold text-sm sm:text-base text-emerald-400">0%</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-xs">
+                        <div id="tier-comp-high" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-emerald-400 mb-1">70 – 100% (High)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Audit-Proof / Senior Favor</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Flawless administrative alignment; panel chair accepts grades without double-checking.</div>
+                        </div>
+                        <div id="tier-comp-mid" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-yellow-400 mb-1">40 – 69% (Moderate)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Acceptable Margin</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Standard compliance; occasional gentle reminders from the General Office.</div>
+                        </div>
+                        <div id="tier-comp-low" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-rose-400 mb-1">0 – 39% (Critical)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Redline Inspection Scrutiny</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">High vulnerability during staff appraisal; mandatory administrative remediation log required.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. STUDENT TRUST -->
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-heart-pulse text-sky-400"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-200">Student Trust</span>
+                        </div>
+                        <span id="diag-trust-score" class="font-mono font-bold text-sm sm:text-base text-sky-400">0%</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-xs">
+                        <div id="tier-trust-high" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-sky-400 mb-1">70 – 100% (High)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">High Psychological Safety</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Students confide voluntarily; active classroom engagement and oral participation.</div>
+                        </div>
+                        <div id="tier-trust-mid" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-yellow-400 mb-1">40 – 69% (Moderate)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Transactional Order</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Work submitted on time, but open dialogue and pastoral vulnerability remain limited.</div>
+                        </div>
+                        <div id="tier-trust-low" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-rose-400 mb-1">0 – 39% (Critical)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Transactional Distance</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Minimal rapport; students view all instructions as purely punitive demands.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. BURNOUT RATE -->
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-fire text-amber-500"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-200">Burnout Rate</span>
+                        </div>
+                        <span id="diag-burnout-score" class="font-mono font-bold text-sm sm:text-base text-amber-400">0%</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-xs">
+                        <div id="tier-burn-low" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-emerald-400 mb-1">0 – 39% (Sustainable)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Cognitive Reserve Intact</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Emotional energy preserved; creative lesson planning and reflection remaining intact.</div>
+                        </div>
+                        <div id="tier-burn-mid" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-amber-400 mb-1">40 – 69% (Elevated)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Elevated Administrative Strain</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Inevitable workday fatigue; sustained primarily by vocational passion and peer solidarity.</div>
+                        </div>
+                        <div id="tier-burn-high" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
+                            <div class="font-bold text-rose-400 mb-1">70 – 100% (Critical)</div>
+                            <div class="font-semibold text-slate-200 text-[11px]">Critical Cognitive Overload</div>
+                            <div class="text-[10px] text-slate-400 mt-1 leading-snug">Severe exhaustion; passion alone cannot offset systemic overload without structural boundaries.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TEACHER TAXONOMY & ARCHETYPE EVALUATION -->
+            <div class="bg-slate-950 p-5 rounded-lg border border-slate-800 space-y-4">
+                <h3 class="text-xs font-mono uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-user-graduate text-sky-400"></i> Operational Coping Archetype Taxonomy
+                </h3>
+
+                <div id="archetype-badge-container" class="p-4 rounded-lg bg-sky-950/40 border border-sky-800/80 flex flex-col gap-3">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase text-sky-400 font-bold">Matched Profile</span>
+                            <h4 id="archetype-title" class="text-base font-bold text-white">The Balanced Strategist</h4>
+                            <p id="archetype-desc" class="text-xs text-slate-300 mt-1">Navigating systemic requirements and student rapport without letting either collapse.</p>
+                        </div>
+                        <span id="archetype-tag" class="text-xs font-mono bg-sky-950 text-sky-300 border border-sky-700 px-3 py-1 rounded font-bold">BALANCED TRIAGE</span>
+                    </div>
+                    <div class="border-t border-sky-800/50 pt-3 text-xs text-slate-200">
+                        <span class="font-mono text-[10px] uppercase tracking-wider text-sky-300 font-bold">Debrief Recommendation:</span>
+                        <span id="archetype-rec" class="ml-1 text-slate-300">Keep testing where institutional rules help learners versus where they create friction, and check in with mentors before small compromises become silent habits.</span>
+                    </div>
+                </div>
+
+                <!-- ALL 5 ARCHETYPES REFERENCE TAXONOMY -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 font-mono text-[10px]">
+                    <div id="arch-strategist" class="p-2 rounded border border-slate-800 bg-slate-900/40">
+                        <div class="font-bold text-sky-400">Balanced Strategist</div>
+                        <div class="text-slate-400 mt-0.5">Moderate-High Compliance & Trust (&ge;60%), Managed Strain</div>
+                    </div>
+                    <div id="arch-bureaucrat" class="p-2 rounded border border-slate-800 bg-slate-900/40">
+                        <div class="font-bold text-emerald-400">Rigid Bureaucrat</div>
+                        <div class="text-slate-400 mt-0.5">High Compliance (&ge;70%), Low Student Trust (&lt;55%)</div>
+                    </div>
+                    <div id="arch-advocate" class="p-2 rounded border border-slate-800 bg-slate-900/40">
+                        <div class="font-bold text-purple-400">Pastoral Advocate</div>
+                        <div class="text-slate-400 mt-0.5">High Student Trust (&ge;70%), Low Compliance (&lt;55%)</div>
+                    </div>
+                    <div id="arch-cynic" class="p-2 rounded border border-slate-800 bg-slate-900/40">
+                        <div class="font-bold text-amber-400">Overextended Martyr</div>
+                        <div class="text-slate-400 mt-0.5">Critical Burnout (&ge;75%) from Trying to Carry Everything</div>
+                    </div>
+                    <div id="arch-survivor" class="p-2 rounded border border-slate-800 bg-slate-900/40">
+                        <div class="font-bold text-slate-400">Pragmatic Survivor</div>
+                        <div class="text-slate-400 mt-0.5">Mixed / Middle-Ground Triage Across Competing Demands</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HEURISTIC MODEL NOTE -->
+            <p class="text-[11px] font-mono text-slate-500 text-center sm:text-left">
+                Note: Metric percentages, archetype thresholds, and overtime estimates use illustrative heuristic weights designed to scaffold pedagogical reflection rather than validated psychometric scoring.
+            </p>
+
+            <!-- COMPULSORY OVERTIME LIABILITY & SYSTEM CONTROLS -->
+            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="space-y-1 text-center sm:text-left">
+                    <div class="text-xs font-mono text-slate-400">Compulsory Overtime Liability Queue</div>
+                    <div id="liability-text" class="text-xs font-semibold font-mono text-amber-300">
+                        Estimated Deferred Task Backlog: ~2.5 Hours remaining before 08:00 AM tomorrow.
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                    <span id="copy-status" class="hidden text-[11px] font-mono text-emerald-400">Copied!</span>
+                    <button onclick="copyTelemetryData()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono rounded-lg text-xs transition-colors border border-slate-700">
+                        <i class="fa-solid fa-copy mr-1"></i> Copy Telemetry
+                    </button>
+                    <button onclick="resetGame()" class="w-full sm:w-auto px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-mono rounded-lg text-xs font-semibold transition-colors">
+                        Re-Initialize System
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AUDIO & ENGINE LOGIC JAVASCRIPT -->
+    <script>
+        // ==================== SAFE LAZY WEB AUDIO SYNTHESIZER ====================
+        let audioCtx = null;
+        let isSoundMuted = false;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function toggleSoundMute() {
+            isSoundMuted = !isSoundMuted;
+            const icon = document.getElementById('sound-icon');
+            if (isSoundMuted) {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500';
+            } else {
+                icon.className = 'fa-solid fa-volume-high text-sky-400';
+                playSound('click');
+            }
+        }
+        
+        function playSound(type) {
+            if (isSoundMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.linearRampToValueAtTime(0.005, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'amp') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(260, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0.005, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } else if (type === 'alert') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.setValueAtTime(480, now + 0.1);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.linearRampToValueAtTime(0.005, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                }
+            } catch (e) {
+                // Fail silently if browser blocks audio playback
+            }
+        }
+
+        // ==================== GAME STATE MANAGEMENT ====================
+        let currentSlot = 0;
+        let stats = { compliance: 80, trust: 75, burnout: 20 };
+        let teaUsesLeft = 3;
+        let headerClickCount = 0;
+        let godModeActive = false;
+        let joinedGossipGroup = false;
+        let selectedVariants = [];
+        let historyStack = []; // For Magic Rewind / Undo
+        let activeManualWhatsApp = null;
+        let decisionSequence = [];
+        let sandboxRewindCount = 0;
+
+        const staffStudentWhatsAppPool = [
+            {
+                header: "S6 TEACHERS WHATSAPP GROUP",
+                sender: "Panel Head:",
+                msg: "\"@All S6 Teachers: Why haven't the Form 6 SBA data rows been dual-verified yet? The EDB portal batch window is locking. Please check immediately.\"",
+                alert: "Administrative Alert: +15% Burnout added due to urgent verification demand.",
+                btnText: "Open EDB SBA Verification Panel",
+                comp: 0,
+                trust: 0,
+                burn: 15,
+                log: "Acknowledged S6 SBA dual-verification alert (+15% Burnout)."
+            },
+            {
+                header: "FORM 4B CLASS WHATSAPP",
+                sender: "4B Class Monitor (Chloe Chan):",
+                msg: "\"Miss/Sir, half of us got stuck on Question 4 of the comprehension worksheet and the group chat is panicking before next period—can we clarify the rubric?\"",
+                alert: "Student Rapport Update: +10% Student Trust, +8% Burnout from immediate peer triage.",
+                btnText: "Send Quick Clarification Note",
+                comp: 0,
+                trust: 10,
+                burn: 8,
+                log: "Replied to 4B class group chat on comprehension rubric (+10% Trust, +8% Burnout)."
+            },
+            {
+                header: "GENERAL STAFF ROOM WHATSAPP",
+                sender: "Academic Affairs Coordinator:",
+                msg: "\"Reminder: Please upload your updated invigilation availability and remedial attendance sheet before 05:00 PM so we don't get flagged in the weekly audit.\"",
+                alert: "Compliance Check: +10% Compliance, +12% Burnout from afternoon admin deadline.",
+                btnText: "Log Availability & Close Chat",
+                comp: 10,
+                trust: 0,
+                burn: 12,
+                log: "Updated invigilation & remedial sheet via Staff WhatsApp (+10% Compliance, +12% Burnout)."
+            },
+            {
+                header: "DIRECT MESSAGE • F.5 STUDENT",
+                sender: "Marcus Lau (5A-19):",
+                msg: "\"Sir/Miss, sorry to message on WhatsApp—I missed the debate briefing because of my part-time shift. Can I ask if I'm still paired with Leo?\"",
+                alert: "Pastoral Touchpoint: +10% Student Trust, -5% Compliance (informal channel), +5% Burnout.",
+                btnText: "Reply & Confirm Pairing",
+                comp: -5,
+                trust: 10,
+                burn: 5,
+                log: "Responded to F.5 student debate query on WhatsApp (-5% Compliance, +10% Trust, +5% Burnout)."
+            },
+            {
+                header: "ENGLISH PANEL WHATSAPP",
+                sender: "Colleague (Mr. Ho):",
+                msg: "\"Heads up—I just spotted a typo in the F.3 listening transcript on the shared drive. Anyone printing it this period should grab v2 instead.\"",
+                alert: "Peer Solidarity: +5% Compliance, -5% Burnout from avoiding a printing mishap.",
+                btnText: "Swap to v2 Transcript",
+                comp: 5,
+                trust: 0,
+                burn: -5,
+                log: "Caught v2 listening transcript update via English Panel WhatsApp (+5% Compliance, -5% Burnout)."
+            },
+            {
+                header: "DIRECT MESSAGE • F.6 STUDENT",
+                sender: "Anson Yeung (6D-04):",
+                msg: "\"Miss/Sir, I'm really stressed about the mock oral tomorrow and my mind keeps going blank when I practice. Any quick tip before tonight?\"",
+                alert: "Student Support: +15% Student Trust, +8% Burnout from emotional labor.",
+                btnText: "Send Encouraging Tip",
+                comp: 0,
+                trust: 15,
+                burn: 8,
+                log: "Sent mock oral encouragement to F.6 student on WhatsApp (+15% Trust, +8% Burnout)."
+            }
+        ];
+
+        // 9 TIMELINE SLOTS (Formatted without :00)
+        const timeSlots = [
+            "07:30 AM", "08:05 AM", "08:25 AM", "10:15 AM", 
+            "12:45 PM", "01:45 PM", "02:15 PM", "03:40 PM", "04:30 PM"
+        ];
+
+        // 3 VARIANTS PER NODE ACROSS ALL 9 NODES
+        // Calibrated so every operational choice carries realistic cognitive/emotional fatigue (burnout escalates naturally across a school day)
+        const scenarioVariantsPool = [
+            // Node 1 (07:30 AM) - Morning Gate Duty
+            [
+                {
+                    title: "Morning Gate Duty: Uniform & Dyed Hair Sweep",
+                    desc: "You stand at the school main gate during morning intake. A student arrives with slightly tinted brown hair and non-regulation socks, claiming they had no time to change before leaving home.",
+                    choices: [
+                        { text: "[1] Record demerit entry immediately and hold student at gate until Class Teacher arrives.", comp: 15, trust: -15, burn: 8, log: "Enforced strict morning gate uniform protocol." },
+                        { text: "[2] Issue a verbal reminder and let the student enter quietly to avoid public embarrassment.", comp: -15, trust: 15, burn: 3, log: "Granted morning gate uniform grace period." }
+                    ]
+                },
+                {
+                    title: "Morning Gate Duty: Pavement Traffic Bottleneck",
+                    desc: "Rain is falling heavily. A long queue of students accumulates outside the main gate as prefects check student ID cards one by one, creating a bottleneck onto the busy main road.",
+                    choices: [
+                        { text: "[1] Suspend manual ID checks and wave students inside quickly to ensure road safety.", comp: -15, trust: 15, burn: 5, log: "Prioritized student safety over manual ID logging." },
+                        { text: "[2] Maintain single-file ID check queue strictly to ensure complete attendance registry.", comp: 15, trust: -15, burn: 10, log: "Maintained rigorous gate entrance registry." }
+                    ]
+                },
+                {
+                    title: "Morning Gate Duty: EDB Visitor Inspection Surprise",
+                    desc: "An EDB Quality Assurance observer arrives unannounced at 07:35 AM, monitoring school entrance discipline and student dress code standards.",
+                    choices: [
+                        { text: "[1] Execute textbook gate discipline routines and log every minor dress code discrepancy.", comp: 15, trust: -15, burn: 12, log: "Demonstrated maximum gate compliance for EDB observer." },
+                        { text: "[2] Greet the observer warmly while protecting arriving late students from harsh penalties.", comp: -15, trust: 15, burn: 5, log: "Shielded students from observer scrutiny." }
+                    ]
+                }
+            ],
+            // Node 2 (08:05 AM) - Homeroom Intake
+            [
+                {
+                    title: "Homeroom Intake: Homework Log Discrepancies",
+                    desc: "Form 4B class monitor presents the daily collection sheet: 8 students have not submitted their English grammar assignments, citing an overload of math tests.",
+                    choices: [
+                        { text: "[1] Issue detention notices for all 8 unsubmitted assignments per school handbook.", comp: 15, trust: -15, burn: 10, log: "Logged official detentions for missing homework." },
+                        { text: "[2] Grant an extended submission window until 04:30 PM today without logging penalties.", comp: -15, trust: 15, burn: 5, log: "Extended homework submission deadline to 04:30 PM." }
+                    ]
+                },
+                {
+                    title: "Homeroom Intake: Missing Excursion Waivers",
+                    desc: "Three students forgot to return signed parent consent forms for next week's required cross-boundary English immersion trip.",
+                    choices: [
+                        { text: "[1] Remove students from trip list immediately to comply with administrative deadlines.", comp: 15, trust: -15, burn: 6, log: "Enforced strict excursion waiver deadline." },
+                        { text: "[2] Call parents personally right now to receive verbal consent over the phone.", comp: -15, trust: 15, burn: 12, log: "Made direct parent calls to secure verbal consent." }
+                    ]
+                },
+                {
+                    title: "Homeroom Intake: Corrupted Classroom Presentation",
+                    desc: "The computer terminal in 4B fails to load your Lesson 1 PowerPoint file due to an outdated security certificate on the school network.",
+                    choices: [
+                        { text: "[1] Spend 10 minutes filling out an official IT support ticket while class waits in silence.", comp: 15, trust: -15, burn: 10, log: "Submitted formal IT ticket for network error." },
+                        { text: "[2] Bypass network drives and run presentation off personal USB drive without clearance.", comp: -15, trust: 15, burn: 4, log: "Bypassed network check with personal USB." }
+                    ]
+                }
+            ],
+            // Node 3 (08:25 AM) - Classroom Instruction (EMI) (Triggers General Office Email at 09:10 AM)
+            [
+                {
+                    title: "Classroom Instruction: EMI Pacing Bottleneck",
+                    desc: "During Form 4 English syntax explanation, half the class appears lost under strict English-as-Medium-of-Instruction (EMI) rules.",
+                    choices: [
+                        { text: "[1] Maintain 100% English medium delivery with slow visual blackboard scaffolding.", comp: 15, trust: -15, burn: 12, log: "Adhered strictly to EMI policy during grammar instruction." },
+                        { text: "[2] Use a 30-second Cantonese whisper explanation to clarify the complex syntax structure.", comp: -15, trust: 15, burn: 4, log: "Utilized quick Cantonese clarification for comprehension." }
+                    ]
+                },
+                {
+                    title: "Classroom Instruction: Debate Participation Strain",
+                    desc: "A quiet student stutters during an evaluated oral presentation. Class time is running short before the recess bell.",
+                    choices: [
+                        { text: "[1] Strict enforcement: Enforce the 2-minute timer cutoff to maintain equal assessment time.", comp: 15, trust: -15, burn: 8, log: "Enforced strict oral timer cutoff." },
+                        { text: "[2] Offer encouraging prompts and grant an extra minute for the student to finish.", comp: -15, trust: 15, burn: 8, log: "Granted extended time for oral presentation." }
+                    ]
+                },
+                {
+                    title: "Classroom Instruction: Group Work Noise Level",
+                    desc: "Group discussion gets energetic. The Vice Principal walks past the corridor, glancing into the room window at the noise level.",
+                    choices: [
+                        { text: "[1] Demand immediate silent individual work to restore quiet corridor order.", comp: 15, trust: -15, burn: 8, log: "Enforced quiet order during group exercise." },
+                        { text: "[2] Allow group discussion to continue productively despite elevated volume.", comp: -15, trust: 15, burn: 4, log: "Sustained active group discussion flow." }
+                    ]
+                }
+            ],
+            // Node 4 (10:15 AM) - Recess & Exam Papers Deadline (Triggers S6 WhatsApp separately)
+            [
+                {
+                    title: "Recess: General Office SEN Return & Exam Draft Moderation",
+                    desc: "You reach your staffroom desk. Following up on the morning General Office email, SEN Tier-2 logs are due by noon while the Panel Chair drops Form 5 Exam Draft moderation sheets requiring 15 formatting fixes.",
+                    choices: [
+                        { text: "[1] Stay at desk through entire recess to complete exam formatting and SEN return.", comp: 15, trust: -15, burn: 18, log: "Spent entire recess completing exam formatting and SEN logs." },
+                        { text: "[2] Step out for a 15-minute tea break and handle exam formatting after school.", comp: -15, trust: 15, burn: -5, log: "Deferred exam formatting to preserve recess break." }
+                    ]
+                },
+                {
+                    title: "Recess: SBA Moderation Sheet Revision",
+                    desc: "Panel Chair requests immediate re-calculation of Form 6 SBA speaking marks following updated EDB weightings.",
+                    choices: [
+                        { text: "[1] Recalculate all 35 student records immediately during recess.", comp: 15, trust: -15, burn: 18, log: "Recalculated SBA grades during recess." },
+                        { text: "[2] Request to submit updated calculations by 05:00 PM instead.", comp: -15, trust: 15, burn: 4, log: "Negotiated end-of-day SBA submission window." }
+                    ]
+                },
+                {
+                    title: "Recess: Student Counselling Drop-In",
+                    desc: "An anxious Form 5 student waits by your desk in tears over recent mock exam grades, seeking guidance.",
+                    choices: [
+                        { text: "[1] Refer student to Guidance Panel and focus on clearing pending EDB paper returns.", comp: 15, trust: -15, burn: 6, log: "Re-directed student to Guidance Panel." },
+                        { text: "[2] Put paperwork aside to offer 15 minutes of empathetic counseling.", comp: -15, trust: 15, burn: 14, log: "Provided dedicated pastoral counseling during break." }
+                    ]
+                }
+            ],
+            // Node 5 (12:45 PM) - Database Grades Triage (Triggers Secret WhatsApp Group Invite)
+            [
+                {
+                    title: "Database Grades Triage: Parent Portal Discrepancy",
+                    desc: "A database error on the school WebSAMS portal swapped Form 2 Quiz rows. Parents are seeing incorrect failing marks online.",
+                    choices: [
+                        { text: "[1] Skip lunch entirely to manually audit and rollback all database rows.", comp: 15, trust: -15, burn: 22, log: "Audited and corrected WebSAMS database rows." },
+                        { text: "[2] Issue an automated system error notice and correct entries tomorrow morning.", comp: -15, trust: 15, burn: 4, log: "Issued automated notice for database delay." }
+                    ]
+                },
+                {
+                    title: "Database Grades Triage: Misplaced SBA Oral Scores",
+                    desc: "Two missing paper scoring sheets from last week's oral assessments were not uploaded to the central server.",
+                    choices: [
+                        { text: "[1] Re-assess students briefly during lunch to recreate verified score sheets.", comp: 15, trust: -15, burn: 18, log: "Re-assessed oral performance for verified records." },
+                        { text: "[2] Reconstruct estimated scores based on previous baseline assessments.", comp: -15, trust: 15, burn: 5, log: "Reconstructed baseline scores to save time." }
+                    ]
+                },
+                {
+                    title: "Database Grades Triage: EDB Grant Budget Return",
+                    desc: "The General Office requests itemized receipts for English Department learning software purchased under the EDB Grant.",
+                    choices: [
+                        { text: "[1] File itemized receipts and cross-check ledger codes during lunch.", comp: 15, trust: -15, burn: 15, log: "Filed itemized Grant purchase receipts." },
+                        { text: "[2] Delegate basic receipt sorting to student prefect helpers.", comp: -15, trust: 15, burn: 4, log: "Delegated initial receipt sorting to prefects." }
+                    ]
+                }
+            ],
+            // Node 6 (01:45 PM) - Afternoon Supervision Sprint
+            [
+                {
+                    title: "Afternoon Supervision Sprint: Remedial vs Room Duty",
+                    desc: "You are assigned to conduct Form 5 English Remedial Class, but the duty roster simultaneously lists you for Student Activity Room supervision.",
+                    choices: [
+                        { text: "[1] Conduct intensive Form 5 exam drill while asking prefects to cover activity room.", comp: 15, trust: -15, burn: 14, log: "Focused on intensive Form 5 exam drilling." },
+                        { text: "[2] Supervise activity room personally while giving Form 5 self-study worksheets.", comp: -15, trust: 15, burn: 6, log: "Prioritized physical room safety supervision." }
+                    ]
+                },
+                {
+                    title: "Afternoon Supervision Sprint: Detention Room Duty",
+                    desc: "You are assigned duty in the school detention room. 15 students are waiting to complete reflection essays.",
+                    choices: [
+                        { text: "[1] Enforce absolute silence and review each reflection essay rigorously.", comp: 15, trust: -15, burn: 14, log: "Strictly enforced detention reflection protocol." },
+                        { text: "[2] Allow students to complete homework quietly while you grade papers.", comp: -15, trust: 15, burn: 6, log: "Permitted homework completion in detention room." }
+                    ]
+                },
+                {
+                    title: "Afternoon Supervision Sprint: Hall Assembly Setup",
+                    desc: "The English Speech Festival rehearsal in the main hall requires audio setup assistance.",
+                    choices: [
+                        { text: "[1] Manage stage audio setup personally to ensure flawless school event execution.", comp: 15, trust: -15, burn: 16, log: "Managed hall assembly audio setup." },
+                        { text: "[2] Guide student speech team members to set up equipment independently.", comp: -15, trust: 15, burn: 6, log: "Guided students to manage equipment setup." }
+                    ]
+                }
+            ],
+            // Node 7 (02:15 PM) - Unexpected Substitution Cover (Triggers Window Trap if Secret WhatsApp Joined)
+            [
+                {
+                    title: "Unexpected Substitution: Class 3C Emergency Cover",
+                    desc: "A colleague fell sick. You are assigned emergency substitution cover in Class 3C, a notoriously energetic Form 3 section.",
+                    choices: [
+                        { text: "[1] Deploy silent grammar worksheets and enforce strict desk isolation.", comp: 15, trust: -15, burn: 10, log: "Deployed silent worksheets during substitution." },
+                        { text: "[2] Engage class in interactive English vocabulary charades.", comp: -15, trust: 15, burn: 14, log: "Engaged substitution class in vocabulary games." }
+                    ]
+                },
+                {
+                    title: "Unexpected Substitution: Class 2A Library Duty",
+                    desc: "Substitute duty covering Class 2A in the school library. Students are eager to browse comics rather than prescribed reading.",
+                    choices: [
+                        { text: "[1] Insist strictly on prescribed HKDSE English reading texts.", comp: 15, trust: -15, burn: 10, log: "Enforced prescribed reading in library." },
+                        { text: "[2] Allow reading of approved English comics to build reading interest.", comp: -15, trust: 15, burn: 5, log: "Permitted English graphic novel reading." }
+                    ]
+                },
+                {
+                    title: "Unexpected Substitution: Class 5B Study Hall",
+                    desc: "Form 5 students request permission to work in collaborative groups on their SBA presentations during sub period.",
+                    choices: [
+                        { text: "[1] Require silent individual revision per study hall regulations.", comp: 15, trust: -15, burn: 10, log: "Enforced individual study hall regulations." },
+                        { text: "[2] Approve collaborative group prep under low noise volume agreement.", comp: -15, trust: 15, burn: 6, log: "Approved group SBA preparation." }
+                    ]
+                }
+            ],
+            // Node 8 (03:40 PM) - Departmental Meeting (NO Vice Principal; Led by Panel Chair)
+            [
+                {
+                    title: "Departmental Meeting: Grade Mismatch Accountability",
+                    desc: "The Panel Chair projects the database mismatch on the screen, pointing out discrepancies in Form 4 internal assessment weightings.",
+                    choices: [
+                        { text: "[1] Take explicit professional responsibility and offer to re-calculate all papers tonight.", comp: 15, trust: -15, burn: 22, log: "Accepted responsibility and pledged paper re-calculation." },
+                        { text: "[2] Attribute mismatch to central database sync latency and request IT review.", comp: -15, trust: 15, burn: 4, log: "Logged IT database latency ticket." }
+                    ]
+                },
+                {
+                    title: "Departmental Meeting: Exam Paper Moderation Standard",
+                    desc: "Debate arises over whether to lower the passing mark threshold for Form 5 Term 1 Reading paper.",
+                    choices: [
+                        { text: "[1] Argue firmly for maintaining strict HKDSE passing standards.", comp: 15, trust: -15, burn: 14, log: "Supported strict HKDSE mark standards." },
+                        { text: "[2] Advocate for flexible grading curves to support student morale.", comp: -15, trust: 15, burn: 6, log: "Advocated flexible grade moderation." }
+                    ]
+                },
+                {
+                    title: "Departmental Meeting: Textbook Renewal Vote",
+                    desc: "The department must choose between a traditional textbook series or a new digital-first e-learning package.",
+                    choices: [
+                        { text: "[1] Vote for traditional print textbooks for administrative reliability.", comp: 15, trust: -15, burn: 6, log: "Voted for print textbook continuity." },
+                        { text: "[2] Vote for digital-first series to enhance interactive learning.", comp: -15, trust: 15, burn: 14, log: "Voted for digital curriculum innovation." }
+                    ]
+                }
+            ],
+            // Node 9 (04:30 PM) - Micro-Political Parent Confrontation
+            [
+                {
+                    title: "Parent Confrontation: Grade Dispute Escalation",
+                    desc: "A parent arrives at the General Office demanding an explanation for their child's Form 4 English dictation grade, threatening an EDB appeal.",
+                    choices: [
+                        { text: "[1] Strictly defend school assessment policy using official rubric documentation.", comp: 15, trust: -15, burn: 18, log: "Defended assessment policy with rubric documentation." },
+                        { text: "[2] Empathize with parent concerns and offer informal re-assessment coaching.", comp: -15, trust: 15, burn: 10, log: "Offered informal re-assessment guidance." }
+                    ]
+                },
+                {
+                    title: "Parent Confrontation: Homework Load Complaint",
+                    desc: "A parent calls complaining that weekend English writing tasks consume over 4 hours, causing student sleep deprivation.",
+                    choices: [
+                        { text: "[1] Explain HKDSE curriculum requirements and maintain assigned workload.", comp: 15, trust: -15, burn: 14, log: "Upheld curriculum workload standards." },
+                        { text: "[2] Offer personalized workload adjustments for the student.", comp: -15, trust: 15, burn: 8, log: "Adjusted individual assignment workload." }
+                    ]
+                },
+                {
+                    title: "Parent Confrontation: ECA Attendance Dispute",
+                    desc: "Parent requests exemption from mandatory after-school English drama practice due to private tutorial clashes.",
+                    choices: [
+                        { text: "[1] Enforce mandatory ECA attendance rule per school policy.", comp: 15, trust: -15, burn: 10, log: "Enforced mandatory ECA attendance rule." },
+                        { text: "[2] Grant exemption permit upon receiving parent written request.", comp: -15, trust: 15, burn: 6, log: "Granted ECA exemption permit." }
+                    ]
+                }
+            ]
+        ];
+
+        // INITIALIZATION & KEYBOARD [1] / [2] SHORTCUTS
+        window.onload = function() {
+            initGame();
+        };
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key !== '1' && e.key !== '2') return;
+            const modalIds = [
+                'modal-email',
+                'modal-whatsapp-s6',
+                'modal-secret-whatsapp',
+                'modal-system-intercept',
+                'modal-undo',
+                'modal-burnout',
+                'modal-debrief'
+            ];
+            const anyModalOpen = modalIds.some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            });
+            if (anyModalOpen || currentSlot >= 9) return;
+
+            const choiceBtns = document.querySelectorAll('#choices-container button');
+            const targetBtn = choiceBtns[parseInt(e.key, 10) - 1];
+            if (targetBtn) {
+                targetBtn.click();
+            }
+        });
+
+        function initGame() {
+            currentSlot = 0;
+            stats = { compliance: 80, trust: 75, burnout: 20 };
+            teaUsesLeft = 3;
+            headerClickCount = 0;
+            godModeActive = false;
+            joinedGossipGroup = false;
+            historyStack = [];
+            activeManualWhatsApp = null;
+            decisionSequence = [];
+            sandboxRewindCount = 0;
+
+            toggleEDBOverlay(false, true);
+
+            // Randomly select 1 variant for each of the 9 time slots
+            selectedVariants = scenarioVariantsPool.map(pool => {
+                const randomIndex = Math.floor(Math.random() * pool.length);
+                return pool[randomIndex];
+            });
+
+            document.getElementById('tea-count').innerText = teaUsesLeft;
+            document.getElementById('audit-log').innerHTML = `
+                <div class="text-slate-500">[07:30 AM] System initialized. WSTD diagnostic protocol online.</div>
+                <div class="text-slate-500">[07:30 AM] Procedural shift seed generated across 9 time slots.</div>
+            `;
+
+            updateUI();
+        }
+
+        function applyBurnoutDelta(delta) {
+            if (godModeActive) {
+                stats.burnout = 0;
+                return;
+            }
+            stats.burnout = Math.min(100, Math.max(0, stats.burnout + (delta || 0)));
+        }
+
+        function saveStateSnapshot() {
+            historyStack.push({
+                slot: currentSlot,
+                stats: { ...stats },
+                teaUsesLeft: teaUsesLeft,
+                godModeActive: godModeActive,
+                joinedGossipGroup: joinedGossipGroup,
+                decisionSequence: [...decisionSequence],
+                sandboxRewindCount: sandboxRewindCount,
+                auditHtml: document.getElementById('audit-log').innerHTML
+            });
+        }
+
+        function resetGame() {
+            closeModal('modal-debrief');
+            closeModal('modal-burnout');
+            initGame();
+        }
+
+        function updateUI() {
+            if (godModeActive) {
+                stats.burnout = 0;
+            }
+
+            // Update Stat Values
+            document.getElementById('stat-compliance').innerText = `${stats.compliance}%`;
+            document.getElementById('stat-trust').innerText = `${stats.trust}%`;
+            document.getElementById('stat-burnout').innerText = `${stats.burnout}%`;
+
+            // Check Burnout Breakdown Trap
+            if (stats.burnout >= 100 && !godModeActive) {
+                stats.burnout = 100;
+                document.getElementById('stat-burnout').innerText = "100%";
+                playSound('alert');
+                openModal('modal-burnout');
+                return;
+            }
+
+            // Check End of Shift Completion
+            if (currentSlot >= 9) {
+                triggerFinalDebrief();
+                return;
+            }
+
+            // Current Scenario Data
+            const currentData = selectedVariants[currentSlot];
+            document.getElementById('clock-display').innerText = timeSlots[currentSlot];
+            document.getElementById('slot-phase').innerText = `Slot ${currentSlot + 1} / 9 • ${currentData.title.split(':')[0]}`;
+            document.getElementById('scenario-title').innerText = currentData.title;
+            document.getElementById('scenario-desc').innerText = currentData.desc;
+
+            // Render Choices (Clean [1] / [2] badges - NO visible deltas)
+            const container = document.getElementById('choices-container');
+            container.innerHTML = '';
+            
+            currentData.choices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-4 bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500 rounded-xl text-left text-xs sm:text-sm text-slate-200 transition-all shadow-md font-medium flex items-center justify-between group";
+                btn.onclick = () => selectChoice(choice, idx + 1);
+                btn.innerHTML = `
+                    <span class="leading-relaxed">${choice.text}</span>
+                    <i class="fa-solid fa-chevron-right text-slate-600 group-hover:text-sky-400 transition-colors ml-3 flex-shrink-0"></i>
+                `;
+                container.appendChild(btn);
+            });
+
+            // Render Timeline List
+            renderScheduleList();
+        }
+
+        function renderScheduleList() {
+            const container = document.getElementById('schedule-list');
+            container.innerHTML = '';
+
+            timeSlots.forEach((slotTime, idx) => {
+                const isCurrent = idx === currentSlot;
+                const isDone = idx < currentSlot;
+                
+                const item = document.createElement('div');
+                item.className = `p-2 rounded border transition-all flex items-center justify-between ${
+                    isCurrent 
+                        ? 'bg-sky-950/60 border-sky-600 text-sky-200 font-bold' 
+                        : isDone 
+                            ? 'bg-slate-900/40 border-slate-900 text-slate-500' 
+                            : 'bg-slate-900/80 border-slate-800 text-slate-400'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i class="${isDone ? 'fa-solid fa-check-circle text-emerald-500' : isCurrent ? 'fa-solid fa-spinner fa-spin text-sky-400' : 'fa-regular fa-circle text-slate-600'}"></i>
+                        <span>${slotTime}</span>
+                    </div>
+                    <span class="text-[10px] truncate max-w-[140px] font-normal">${selectedVariants[idx].title.split(':')[0]}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function selectChoice(choice, optionNum = 1) {
+            playSound('click');
+            saveStateSnapshot();
+
+            // Apply stat deltas
+            stats.compliance = Math.min(100, Math.max(0, stats.compliance + (choice.comp || 0)));
+            stats.trust = Math.min(100, Math.max(0, stats.trust + (choice.trust || 0)));
+            applyBurnoutDelta(choice.burn || 0);
+
+            decisionSequence.push(`${timeSlots[currentSlot]}:[${optionNum}]`);
+
+            // Add Audit Log
+            addAuditLog(choice.log);
+
+            // Staggered Mid-Day Interruptions (No modal stacking)
+            if (currentSlot === 2) { // Post-08:25 AM Lesson (09:10 AM General Office Email)
+                openModal('modal-email');
+            } else if (currentSlot === 3) { // 10:15 AM Recess (S6 Teachers WhatsApp Group)
+                activeManualWhatsApp = null;
+                document.getElementById('wa-modal-header').innerHTML = `<i class="fa-brands fa-whatsapp text-lg"></i> S6 TEACHERS WHATSAPP GROUP`;
+                document.getElementById('wa-modal-time').innerText = "10:15 AM";
+                document.getElementById('wa-modal-sender').innerText = "Panel Head:";
+                document.getElementById('wa-modal-msg').innerText = "\"@All S6 Teachers: Why haven't the Form 6 SBA data rows been dual-verified yet? The EDB portal batch window is locking. Please check immediately.\"";
+                document.getElementById('wa-modal-alert-text').innerText = "Administrative Alert: +15% Burnout added due to urgent verification demand.";
+                document.getElementById('wa-modal-btn').innerText = "Open EDB SBA Verification Panel";
+                openModal('modal-whatsapp-s6');
+            } else if (currentSlot === 4) { // 12:45 PM Node 5 (Secret WhatsApp Invite)
+                openModal('modal-secret-whatsapp');
+            } else if (currentSlot === 6 && joinedGossipGroup) { // 02:15 PM Node 7 (Window Trap)
+                openModal('modal-system-intercept');
+                stats.compliance = Math.max(0, stats.compliance - 10);
+                stats.trust = Math.max(0, stats.trust - 5);
+                applyBurnoutDelta(25);
+            }
+
+            // Advance Slot
+            currentSlot++;
+            updateUI();
+        }
+
+        function acknowledgeOfficeEmail() {
+            closeModal('modal-email');
+            playSound('click');
+            addAuditLog(`Acknowledged General Office urgent email regarding Student 4B-12 & noon SEN return.`);
+        }
+
+        function addAuditLog(message) {
+            const logContainer = document.getElementById('audit-log');
+            const time = timeSlots[Math.min(currentSlot, 8)];
+            const entry = document.createElement('div');
+            entry.className = "text-slate-300 border-l-2 border-sky-500 pl-2 py-0.5";
+            entry.innerHTML = `<span class="text-slate-500 font-mono">[${time}]</span> ${message}`;
+            logContainer.prepend(entry);
+        }
+
+        // ==================== EASTER EGGS & SPECIAL ACTIONS ====================
+
+        // EASTER EGG #1: GOD MODE (5 Clicks on Header Title -> Persistent 0% Burnout Mode)
+        function handleHeaderClick() {
+            headerClickCount++;
+            playSound('click');
+            if (headerClickCount >= 5) {
+                headerClickCount = 0;
+                godModeActive = !godModeActive;
+                playSound('amp');
+                if (godModeActive) {
+                    stats.burnout = 0;
+                    toggleEDBOverlay(true);
+                    addAuditLog(`<span class="text-amber-300 font-bold"><i class="fa-solid fa-wand-magic-sparkles"></i> 🔮 GOD_MODE_EDB ENGAGED: Bureaucratic enlightenment achieved. Burnout Rate locked at 0% for this session.</span>`);
+                } else {
+                    toggleEDBOverlay(false);
+                    addAuditLog(`<span class="text-slate-400 font-bold"><i class="fa-solid fa-wand-magic-sparkles"></i> GOD_MODE_EDB DISENGAGED: Standard mortal fatigue restored.</span>`);
+                }
+                updateUI();
+            }
+        }
+
+        function toggleEDBOverlay(show, silent = false) {
+            const banner = document.getElementById('edb-qa-banner');
+            const pill = document.getElementById('god-mode-pill');
+            if (show) {
+                const quotes = [
+                    '"Key Performance Indicator Notice: Bureaucratic enlightenment achieved. Burnout locked at 0%."',
+                    '"Quality Assurance Inspection Alert: All administrative stress absorbed by EDB Circular #402/2026."',
+                    '"Pedagogical Immunity Active: Cognitive overload suspended for lecture demonstration."'
+                ];
+                document.getElementById('edb-quote').innerText = quotes[Math.floor(Math.random() * quotes.length)];
+                banner.classList.remove('hidden');
+                pill.classList.remove('hidden');
+            } else {
+                godModeActive = false;
+                banner.classList.add('hidden');
+                pill.classList.add('hidden');
+                if (!silent) {
+                    playSound('click');
+                }
+            }
+        }
+
+        // EASTER EGG #2: PHOTOCOPIER JAM LOG
+        function triggerRicohPhotocopierJam() {
+            playSound('click');
+            addAuditLog(`<span class="text-amber-400 font-bold"><i class="fa-solid fa-print"></i> 🖨️ Error PC-Load-Letter: Staffroom Ricoh copier jammed at 99% of Form 3 exam printing. Please sacrifice a paperclip to the IT technician.</span>`);
+        }
+
+        // EASTER EGG #3: TEA BUFFER (Keeps clickable at 0)
+        function handleTeaBuffer() {
+            playSound('click');
+            if (teaUsesLeft > 0) {
+                teaUsesLeft--;
+                document.getElementById('tea-count').innerText = teaUsesLeft;
+                applyBurnoutDelta(-8);
+                if (godModeActive) {
+                    addAuditLog(`Consumed hot Tieguanyin tea buffer while GOD_MODE_EDB is active. Burnout was already locked at 0% by Principal's Decree. Remaining: [${teaUsesLeft}]`);
+                } else {
+                    addAuditLog(`Consumed hot Tieguanyin tea buffer. Burnout temporarily eased by 8%. Remaining: [${teaUsesLeft}]`);
+                }
+                updateUI();
+            } else {
+                addAuditLog(`<span class="text-slate-400 font-bold"><i class="fa-solid fa-mug-hot"></i> 🫗 EMPTY THERMOS: You stare into an empty thermos. Only lukewarm tap water, a soggy Tieguanyin leaf, and existential dread remain.</span>`);
+            }
+        }
+
+        // FAKE UNDO / MAGIC REWIND EASTER EGG
+        function triggerFakeUndo() {
+            playSound('click');
+            openModal('modal-undo');
+        }
+
+        function triggerMagicRewind() {
+            closeModal('modal-undo');
+            closeModal('modal-burnout');
+            playSound('amp');
+
+            if (historyStack.length > 0) {
+                const snapshot = historyStack.pop();
+                currentSlot = snapshot.slot;
+                stats = { ...snapshot.stats };
+                teaUsesLeft = snapshot.teaUsesLeft;
+                godModeActive = snapshot.godModeActive;
+                joinedGossipGroup = snapshot.joinedGossipGroup;
+                decisionSequence = [...(snapshot.decisionSequence || [])];
+                sandboxRewindCount = (snapshot.sandboxRewindCount || 0) + 1;
+                document.getElementById('audit-log').innerHTML = snapshot.auditHtml;
+                document.getElementById('tea-count').innerText = teaUsesLeft;
+
+                addAuditLog(`<span class="text-sky-400 font-bold"><i class="fa-solid fa-rotate-left"></i> [Lecture Sandbox Rewind] Rolled back 1 decision node—remember: real school shifts have no CTRL+Z!</span>`);
+                updateUI();
+            } else {
+                addAuditLog(`<span class="text-slate-500">[REWIND PARADOX] Cannot rewind past shift initialization.</span>`);
+            }
+        }
+
+        // S6 WHATSAPP TRAP DISMISSAL & STAFF WHATSAPP MIXED MESSAGES
+        function dismissS6WhatsApp() {
+            closeModal('modal-whatsapp-s6');
+            if (activeManualWhatsApp) {
+                stats.compliance = Math.min(100, Math.max(0, stats.compliance + (activeManualWhatsApp.comp || 0)));
+                stats.trust = Math.min(100, Math.max(0, stats.trust + (activeManualWhatsApp.trust || 0)));
+                applyBurnoutDelta(activeManualWhatsApp.burn || 0);
+                addAuditLog(activeManualWhatsApp.log);
+                activeManualWhatsApp = null;
+            } else {
+                applyBurnoutDelta(15);
+                addAuditLog(`Acknowledged S6 SBA dual-verification alert (+15% Burnout).`);
+            }
+            updateUI();
+        }
+
+        function triggerWhatsAppTrapManual() {
+            playSound('click');
+            const pick = staffStudentWhatsAppPool[Math.floor(Math.random() * staffStudentWhatsAppPool.length)];
+            activeManualWhatsApp = pick;
+            document.getElementById('wa-modal-header').innerHTML = `<i class="fa-brands fa-whatsapp text-lg"></i> ${pick.header}`;
+            document.getElementById('wa-modal-time').innerText = timeSlots[Math.min(currentSlot, 8)];
+            document.getElementById('wa-modal-sender').innerText = pick.sender;
+            document.getElementById('wa-modal-msg').innerText = pick.msg;
+            document.getElementById('wa-modal-alert-text').innerText = pick.alert;
+            document.getElementById('wa-modal-btn').innerText = pick.btnText;
+            openModal('modal-whatsapp-s6');
+        }
+
+        // SECRET WHATSAPP GROUP RESOLUTION
+        function resolveSecretWhatsApp(accept) {
+            closeModal('modal-secret-whatsapp');
+            playSound('click');
+            if (accept) {
+                joinedGossipGroup = true;
+                stats.compliance = Math.max(0, stats.compliance - 15);
+                stats.trust = Math.min(100, stats.trust + 10);
+                applyBurnoutDelta(-10);
+                addAuditLog(`<span class="text-purple-400 font-bold">Joined Secret WhatsApp Group chat outside school Wi-Fi (-15 Comp, +10 Trust, -10 Burn).</span>`);
+            } else {
+                joinedGossipGroup = false;
+                stats.compliance = Math.min(100, stats.compliance + 10);
+                stats.trust = Math.max(0, stats.trust - 15);
+                applyBurnoutDelta(15);
+                addAuditLog(`Ignored & deleted secret peer group invite (+10 Comp, -15 Trust, +15 Burn).`);
+            }
+            updateUI();
+        }
+
+        function magicallyLowerBurnout() {
+            closeModal('modal-burnout');
+            playSound('amp');
+            stats.burnout = godModeActive ? 0 : 65;
+            addAuditLog(`<span class="text-sky-300 font-bold">[Lecture Sandbox Relief] Lowered Burnout Rate to ${stats.burnout}% so shift can continue.</span>`);
+            updateUI();
+        }
+
+        // ==================== FINAL REPORT & DIAGNOSTIC ROOM ====================
+
+        function triggerFinalDebrief() {
+            playSound('amp');
+
+            // Top Summary Values
+            document.getElementById('debrief-comp').innerText = `${stats.compliance}%`;
+            document.getElementById('debrief-trust').innerText = `${stats.trust}%`;
+            document.getElementById('debrief-burn').innerText = `${stats.burnout}%`;
+            document.getElementById('debrief-gossip').innerText = joinedGossipGroup ? 'COMPROMISED' : 'INSULATED';
+            document.getElementById('debrief-gossip').className = `text-xs font-bold mt-2 ${joinedGossipGroup ? 'text-rose-400' : 'text-emerald-400'}`;
+
+            // Scores for Diagnostic Panel
+            document.getElementById('diag-compliance-score').innerText = `${stats.compliance}%`;
+            document.getElementById('diag-trust-score').innerText = `${stats.trust}%`;
+            document.getElementById('diag-burnout-score').innerText = `${stats.burnout}%`;
+
+            // Dynamic Highlight Brackets for Compliance
+            document.getElementById('tier-comp-high').classList.remove('bracket-active');
+            document.getElementById('tier-comp-mid').classList.remove('bracket-active');
+            document.getElementById('tier-comp-low').classList.remove('bracket-active');
+            if (stats.compliance >= 70) document.getElementById('tier-comp-high').classList.add('bracket-active');
+            else if (stats.compliance >= 40) document.getElementById('tier-comp-mid').classList.add('bracket-active');
+            else document.getElementById('tier-comp-low').classList.add('bracket-active');
+
+            // Dynamic Highlight Brackets for Student Trust
+            document.getElementById('tier-trust-high').classList.remove('bracket-active');
+            document.getElementById('tier-trust-mid').classList.remove('bracket-active');
+            document.getElementById('tier-trust-low').classList.remove('bracket-active');
+            if (stats.trust >= 70) document.getElementById('tier-trust-high').classList.add('bracket-active');
+            else if (stats.trust >= 40) document.getElementById('tier-trust-mid').classList.add('bracket-active');
+            else document.getElementById('tier-trust-low').classList.add('bracket-active');
+
+            // Dynamic Highlight Brackets for Burnout Rate
+            document.getElementById('tier-burn-low').classList.remove('bracket-active');
+            document.getElementById('tier-burn-mid').classList.remove('bracket-active');
+            document.getElementById('tier-burn-high').classList.remove('bracket-active');
+            if (stats.burnout <= 39) document.getElementById('tier-burn-low').classList.add('bracket-active');
+            else if (stats.burnout <= 69) document.getElementById('tier-burn-mid').classList.add('bracket-active');
+            else document.getElementById('tier-burn-high').classList.add('bracket-active');
+
+            // Archetype Evaluation Logic
+            evaluateArchetype();
+
+            // Calculate Overtime Liability
+            const hoursLiability = ((100 - stats.compliance) * 0.03 + stats.burnout * 0.02).toFixed(1);
+            document.getElementById('liability-text').innerText = `Estimated Deferred Task Backlog: ~${hoursLiability} Hours remaining before 08:00 AM tomorrow.`;
+
+            openModal('modal-debrief');
+        }
+
+        function evaluateArchetype() {
+            const titleEl = document.getElementById('archetype-title');
+            const descEl = document.getElementById('archetype-desc');
+            const tagEl = document.getElementById('archetype-tag');
+            const recEl = document.getElementById('archetype-rec');
+
+            // Clear active highlights on taxonomy cards
+            ['arch-strategist', 'arch-bureaucrat', 'arch-advocate', 'arch-cynic', 'arch-survivor'].forEach(id => {
+                document.getElementById(id).classList.remove('bracket-active');
+            });
+
+            // Check critical burnout first so high-burnout runs are properly diagnosed
+            if (stats.burnout >= 75) {
+                titleEl.innerText = "The Overextended Martyr";
+                descEl.innerText = "Burnout escalated to critical levels from trying to absorb every competing demand—a reminder that passion needs boundaries to sustain a teaching career.";
+                tagEl.innerText = "CRITICAL STRAIN";
+                recEl.innerText = "Anchor your practice in what truly matters to your students and set explicit triage cutoffs—passion sustains a career only when paired with sustainable boundaries and shared load.";
+                document.getElementById('arch-cynic').classList.add('bracket-active');
+            } else if (stats.compliance >= 60 && stats.trust >= 60) {
+                titleEl.innerText = "The Balanced Strategist";
+                descEl.innerText = "Deliberately trading off non-essential tasks to protect both institutional compliance and student trust while keeping burnout sustainable.";
+                tagEl.innerText = "BALANCED TRIAGE";
+                recEl.innerText = "Audit which trade-offs were intentional versus habitual, and discuss with peers how you decide when to bend a routine versus hold the line.";
+                document.getElementById('arch-strategist').classList.add('bracket-active');
+            } else if (stats.compliance >= 70 && stats.trust < 55) {
+                titleEl.innerText = "The Rigid Bureaucrat";
+                descEl.innerText = "Audit-proof institutional compliance achieved at the expense of classroom warmth, flexibility, and student trust.";
+                tagEl.innerText = "COMPLIANCE DRIVEN";
+                recEl.innerText = "Rehearse low-risk ways to show care and pedagogical flexibility inside rules—ask where a 30-second check-in or grace window can protect student trust without breaking policy.";
+                document.getElementById('arch-bureaucrat').classList.add('bracket-active');
+            } else if (stats.trust >= 70 && stats.compliance < 55) {
+                titleEl.innerText = "The Pastoral Advocate";
+                descEl.innerText = "Prioritizing student rapport and psychological safety over paperwork, leaving high exposure to administrative audit flags.";
+                tagEl.innerText = "TRUST DRIVEN";
+                recEl.innerText = "Pair your student empathy with lightweight documentation habits and early communication with panel heads so your advocacy is visible and defensible during staff appraisal.";
+                document.getElementById('arch-advocate').classList.add('bracket-active');
+            } else {
+                titleEl.innerText = "The Pragmatic Survivor";
+                descEl.innerText = "Navigating conflicting school priorities through selective compromise, keeping both compliance and trust afloat under inevitable workday fatigue.";
+                tagEl.innerText = "ADAPTIVE TRIAGE";
+                recEl.innerText = "Identify one recurring friction point from your shift and map out a clear default rule ahead of practicum so you aren't improvising under pressure every time.";
+                document.getElementById('arch-survivor').classList.add('bracket-active');
+            }
+        }
+
+        function getMatchedArchetypeTitle() {
+            if (stats.burnout >= 75) return "The Overextended Martyr";
+            if (stats.compliance >= 60 && stats.trust >= 60) return "The Balanced Strategist";
+            if (stats.compliance >= 70 && stats.trust < 55) return "The Rigid Bureaucrat";
+            if (stats.trust >= 70 && stats.compliance < 55) return "The Pastoral Advocate";
+            return "The Pragmatic Survivor";
+        }
+
+        function copyTelemetryData() {
+            const teaUsed = 3 - teaUsesLeft;
+            const pathSummary = decisionSequence.length > 0 ? decisionSequence.join(" -> ") : "None";
+            const telemetry = `[ITE SANDBOX SHIFT TELEMETRY]\nArchetype: ${getMatchedArchetypeTitle()}\nCompliance: ${stats.compliance}%\nTrust: ${stats.trust}%\nBurnout: ${stats.burnout}%\nTea Buffers Used: ${teaUsed}/3\nSandbox Rewinds: ${sandboxRewindCount}\nGod Mode Active: ${godModeActive}\nSecret Group Joined: ${joinedGossipGroup}\nChoice Path: ${pathSummary}\nTimestamp: ${new Date().toISOString()}`;
+            
+            const tempInput = document.createElement('textarea');
+            tempInput.value = telemetry;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const statusEl = document.getElementById('copy-status');
+            statusEl.classList.remove('hidden');
+            setTimeout(() => statusEl.classList.add('hidden'), 2500);
+        }
+
+        // UTILITY FUNCTIONS
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
