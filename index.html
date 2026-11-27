@@ -285,7 +285,7 @@
             </div>
             <div id="wa-modal-alert" class="p-3 bg-amber-950/40 border border-amber-800/50 rounded text-xs text-amber-300 font-mono flex items-center gap-2">
                 <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
-                <span id="wa-modal-alert-text">Administrative Alert: +15% Burnout added due to urgent verification demand.</span>
+                <span id="wa-modal-alert-text">Administrative Alert: +8% Burnout added due to urgent verification demand.</span>
             </div>
             <button id="wa-modal-btn" onclick="dismissS6WhatsApp()" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-mono font-semibold transition-colors">
                 Open EDB SBA Verification Panel
@@ -506,12 +506,12 @@
                             <div class="text-[10px] text-slate-400 mt-1 leading-snug">Emotional energy preserved; creative lesson planning and reflection remaining intact.</div>
                         </div>
                         <div id="tier-burn-mid" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
-                            <div class="font-bold text-amber-400 mb-1">40 – 69% (Elevated)</div>
+                            <div class="font-bold text-amber-400 mb-1">40 – 74% (Elevated)</div>
                             <div class="font-semibold text-slate-200 text-[11px]">Elevated Administrative Strain</div>
                             <div class="text-[10px] text-slate-400 mt-1 leading-snug">Inevitable workday fatigue; sustained primarily by vocational passion and peer solidarity.</div>
                         </div>
                         <div id="tier-burn-high" class="p-2.5 rounded border border-slate-800 bg-slate-900/50">
-                            <div class="font-bold text-rose-400 mb-1">70 – 100% (Critical)</div>
+                            <div class="font-bold text-rose-400 mb-1">75 – 100% (Critical)</div>
                             <div class="font-semibold text-slate-200 text-[11px]">Critical Cognitive Overload</div>
                             <div class="text-[10px] text-slate-400 mt-1 leading-snug">Severe exhaustion; passion alone cannot offset systemic overload without structural boundaries.</div>
                         </div>
@@ -683,12 +683,12 @@
                 header: "S6 TEACHERS WHATSAPP GROUP",
                 sender: "Panel Head:",
                 msg: "\"@All S6 Teachers: Why haven't the Form 6 SBA data rows been dual-verified yet? The EDB portal batch window is locking. Please check immediately.\"",
-                alert: "Administrative Alert: +15% Burnout added due to urgent verification demand.",
+                alert: "Administrative Alert: +8% Burnout added due to urgent verification demand.",
                 btnText: "Open EDB SBA Verification Panel",
                 comp: 0,
                 trust: 0,
-                burn: 15,
-                log: "Acknowledged S6 SBA dual-verification alert (+15% Burnout)."
+                burn: 8,
+                log: "Acknowledged S6 SBA dual-verification alert (+8% Burnout)."
             },
             {
                 header: "FORM 4B CLASS WHATSAPP",
@@ -871,7 +871,7 @@
                     desc: "A database error on the school WebSAMS portal swapped Form 2 Quiz rows. Parents are seeing incorrect failing marks online.",
                     choices: [
                         { text: "[1] Skip lunch entirely to manually audit and rollback all database rows.", comp: 15, trust: -15, burn: 22, log: "Audited and corrected WebSAMS database rows." },
-                        { text: "[2] Issue an automated system error notice and correct entries tomorrow morning.", comp: -15, trust: 15, burn: 4, log: "Issued automated notice for database delay." }
+                        { text: "[2] Issue an automated system error notice and correct entries tomorrow morning.", comp: -15, trust: 15, burn: -5, log: "Issued automated notice for database delay." }
                     ]
                 },
                 {
@@ -879,7 +879,7 @@
                     desc: "Two missing paper scoring sheets from last week's oral assessments were not uploaded to the central server.",
                     choices: [
                         { text: "[1] Re-assess students briefly during lunch to recreate verified score sheets.", comp: 15, trust: -15, burn: 18, log: "Re-assessed oral performance for verified records." },
-                        { text: "[2] Reconstruct estimated scores based on previous baseline assessments.", comp: -15, trust: 15, burn: 5, log: "Reconstructed baseline scores to save time." }
+                        { text: "[2] Reconstruct estimated scores based on previous baseline assessments.", comp: -15, trust: 15, burn: -4, log: "Reconstructed baseline scores to save time." }
                     ]
                 },
                 {
@@ -887,7 +887,7 @@
                     desc: "The General Office requests itemized receipts for English Department learning software purchased under the EDB Grant.",
                     choices: [
                         { text: "[1] File itemized receipts and cross-check ledger codes during lunch.", comp: 15, trust: -15, burn: 15, log: "Filed itemized Grant purchase receipts." },
-                        { text: "[2] Delegate basic receipt sorting to student prefect helpers.", comp: -15, trust: 15, burn: 4, log: "Delegated initial receipt sorting to prefects." }
+                        { text: "[2] Delegate basic receipt sorting to student prefect helpers.", comp: -15, trust: 15, burn: -5, log: "Delegated initial receipt sorting to prefects." }
                     ]
                 }
             ],
@@ -952,7 +952,7 @@
                     desc: "The Panel Chair projects the database mismatch on the screen, pointing out discrepancies in Form 4 internal assessment weightings.",
                     choices: [
                         { text: "[1] Take explicit professional responsibility and offer to re-calculate all papers tonight.", comp: 15, trust: -15, burn: 22, log: "Accepted responsibility and pledged paper re-calculation." },
-                        { text: "[2] Attribute mismatch to central database sync latency and request IT review.", comp: -15, trust: 15, burn: 4, log: "Logged IT database latency ticket." }
+                        { text: "[2] Attribute mismatch to central database sync latency and request IT review.", comp: -15, trust: 15, burn: -5, log: "Logged IT database latency ticket." }
                     ]
                 },
                 {
@@ -960,7 +960,7 @@
                     desc: "Debate arises over whether to lower the passing mark threshold for Form 5 Term 1 Reading paper.",
                     choices: [
                         { text: "[1] Argue firmly for maintaining strict HKDSE passing standards.", comp: 15, trust: -15, burn: 14, log: "Supported strict HKDSE mark standards." },
-                        { text: "[2] Advocate for flexible grading curves to support student morale.", comp: -15, trust: 15, burn: 6, log: "Advocated flexible grade moderation." }
+                        { text: "[2] Advocate for flexible grading curves to support student morale.", comp: -15, trust: 15, burn: -4, log: "Advocated flexible grade moderation." }
                     ]
                 },
                 {
@@ -1188,7 +1188,7 @@
                 document.getElementById('wa-modal-time').innerText = "10:15 AM";
                 document.getElementById('wa-modal-sender').innerText = "Panel Head:";
                 document.getElementById('wa-modal-msg').innerText = "\"@All S6 Teachers: Why haven't the Form 6 SBA data rows been dual-verified yet? The EDB portal batch window is locking. Please check immediately.\"";
-                document.getElementById('wa-modal-alert-text').innerText = "Administrative Alert: +15% Burnout added due to urgent verification demand.";
+                document.getElementById('wa-modal-alert-text').innerText = "Administrative Alert: +8% Burnout added due to urgent verification demand.";
                 document.getElementById('wa-modal-btn').innerText = "Open EDB SBA Verification Panel";
                 openModal('modal-whatsapp-s6');
             } else if (currentSlot === 4) { // 12:45 PM Node 5 (Secret WhatsApp Invite)
@@ -1413,7 +1413,7 @@
             document.getElementById('tier-burn-mid').classList.remove('bracket-active');
             document.getElementById('tier-burn-high').classList.remove('bracket-active');
             if (stats.burnout <= 39) document.getElementById('tier-burn-low').classList.add('bracket-active');
-            else if (stats.burnout <= 69) document.getElementById('tier-burn-mid').classList.add('bracket-active');
+            else if (stats.burnout <= 74) document.getElementById('tier-burn-mid').classList.add('bracket-active');
             else document.getElementById('tier-burn-high').classList.add('bracket-active');
 
             // Archetype Evaluation Logic
