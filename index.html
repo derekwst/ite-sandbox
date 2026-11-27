@@ -556,7 +556,7 @@
                     </div>
                     <div id="arch-cynic" class="p-2 rounded border border-slate-800 bg-slate-900/40">
                         <div class="font-bold text-amber-400">Overextended Martyr</div>
-                        <div class="text-slate-400 mt-0.5">Critical Burnout (&ge;75%) from Trying to Carry Everything</div>
+                        <div class="text-slate-400 mt-0.5">Critical Burnout (&ge;85%) from Trying to Carry Everything</div>
                     </div>
                     <div id="arch-survivor" class="p-2 rounded border border-slate-800 bg-slate-900/40">
                         <div class="font-bold text-slate-400">Pragmatic Survivor</div>
@@ -852,7 +852,7 @@
                     desc: "Panel Chair requests immediate re-calculation of Form 6 SBA speaking marks following updated EDB weightings.",
                     choices: [
                         { text: "[1] Recalculate all 35 student records immediately during recess.", comp: 15, trust: -15, burn: 18, log: "Recalculated SBA grades during recess." },
-                        { text: "[2] Request to submit updated calculations by 05:00 PM instead.", comp: -15, trust: 15, burn: 4, log: "Negotiated end-of-day SBA submission window." }
+                        { text: "[2] Request to submit updated calculations by 05:00 PM instead.", comp: -15, trust: 15, burn: -5, log: "Negotiated end-of-day SBA submission window." }
                     ]
                 },
                 {
@@ -1328,8 +1328,8 @@
                 addAuditLog(activeManualWhatsApp.log);
                 activeManualWhatsApp = null;
             } else {
-                applyBurnoutDelta(15);
-                addAuditLog(`Acknowledged S6 SBA dual-verification alert (+15% Burnout).`);
+                applyBurnoutDelta(8);
+                addAuditLog(`Acknowledged S6 SBA dual-verification alert (+8% Burnout).`);
             }
             updateUI();
         }
@@ -1438,7 +1438,7 @@
             });
 
             // Check critical burnout first so high-burnout runs are properly diagnosed
-            if (stats.burnout >= 75) {
+            if (stats.burnout >= 85) {
                 titleEl.innerText = "The Overextended Martyr";
                 descEl.innerText = "Burnout escalated to critical levels from trying to absorb every competing demand—a reminder that passion needs boundaries to sustain a teaching career.";
                 tagEl.innerText = "CRITICAL STRAIN";
@@ -1472,7 +1472,7 @@
         }
 
         function getMatchedArchetypeTitle() {
-            if (stats.burnout >= 75) return "The Overextended Martyr";
+            if (stats.burnout >= 85) return "The Overextended Martyr";
             if (stats.compliance >= 60 && stats.trust >= 60) return "The Balanced Strategist";
             if (stats.compliance >= 70 && stats.trust < 55) return "The Rigid Bureaucrat";
             if (stats.trust >= 70 && stats.compliance < 55) return "The Pastoral Advocate";
